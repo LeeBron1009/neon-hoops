@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>霓虹灌籃 NEON HOOPS v1.0</title>
+<title>霓虹灌籃 NEON HOOPS v1.1</title>
 <style>*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#070b1a;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:#fff}
 #app{position:fixed;inset:0}
@@ -18,13 +18,18 @@ button{font-family:inherit;cursor:pointer;border:none;color:#fff;background:none
 .load-bar i{display:block;height:100%;width:20%;background:linear-gradient(90deg,#22d3ee,#ffb02e);border-radius:99px;transition:width .3s}
 #loadText{opacity:.8;font-size:14px;letter-spacing:2px}
 /* menu */
-#menu{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) clamp(14px,3.5vw,44px) max(12px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(5,8,26,.72) 0%,rgba(5,8,26,.25) 34%,rgba(5,8,26,.55) 78%,rgba(5,8,26,.88) 100%);overflow-y:auto}
+#menu{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(5,8,26,.72) 0%,rgba(5,8,26,.25) 34%,rgba(5,8,26,.55) 78%,rgba(5,8,26,.88) 100%);overflow:hidden}
+.menu-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:max(14px,env(safe-area-inset-top)) max(clamp(14px,3.5vw,44px),env(safe-area-inset-right)) 6px max(clamp(14px,3.5vw,44px),env(safe-area-inset-left));scrollbar-width:thin}
+#menu button,#menu .opt-row,#menu .panel-col,#menu .mode-card{touch-action:pan-y}
+.menu-actions{flex:0 0 auto;position:relative;z-index:2;background:linear-gradient(180deg,rgba(5,8,26,.35),rgba(5,8,26,.92) 45%);backdrop-filter:blur(6px);padding:8px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.sheet{touch-action:pan-y}.overlay button{touch-action:manipulation}
 .menu-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .brand-en{font-size:clamp(38px,6.2vw,72px);font-weight:900;font-style:italic;letter-spacing:2px;line-height:.95;background:linear-gradient(92deg,#fff 20%,#7dd3fc 55%,#ffb02e 90%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(34,211,238,.35))}
 .brand-zh{font-size:clamp(17px,2.4vw,26px);font-weight:800;letter-spacing:14px;color:#ffd166;margin-top:4px}
 .brand-sub{font-size:12.5px;opacity:.75;letter-spacing:1.5px;margin-top:6px}
 .menu-stats{text-align:right;font-size:12.5px;line-height:1.7;opacity:.92;background:rgba(10,16,44,.55);border:1px solid rgba(125,211,252,.35);border-radius:12px;padding:8px 14px;backdrop-filter:blur(6px)}
 .menu-stats b{color:#ffb02e;font-size:15px}
+.menu-stats .ms{display:block;white-space:nowrap}
 .mode-row{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,20px);margin:clamp(12px,2.4vh,26px) 0 14px}
 .mode-card{text-align:left;padding:clamp(12px,2vh,20px) clamp(14px,1.8vw,22px);border-radius:16px;background:linear-gradient(150deg,rgba(23,32,84,.82),rgba(10,14,40,.82));border:1.5px solid rgba(125,211,252,.28);transition:transform .15s,border-color .15s,box-shadow .15s;backdrop-filter:blur(6px)}
 .mode-card:hover{transform:translateY(-3px)}
@@ -36,20 +41,21 @@ button{font-family:inherit;cursor:pointer;border:none;color:#fff;background:none
 .menu-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,20px)}
 .panel-col{background:rgba(8,12,36,.66);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 16px;backdrop-filter:blur(6px)}
 .panel-h{font-size:12px;letter-spacing:4px;color:#7dd3fc;font-weight:800;margin-bottom:9px}
-.opt-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}
+.opt-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:13.5px}
+.opt-row>span:first-child{flex:0 0 auto;white-space:nowrap;min-width:52px}
 .seg{display:flex;background:rgba(255,255,255,.09);border-radius:99px;padding:3px;gap:2px}
 .seg button{padding:5px 11px;border-radius:99px;font-size:12.5px;opacity:.75;white-space:nowrap}
 .seg button.sel{background:linear-gradient(90deg,#f59e0b,#ffb02e);color:#1a1002;font-weight:800;opacity:1}
-.swatches{display:flex;gap:7px}
-.swatches button{width:26px;height:26px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.swatches button{width:24px;height:24px;flex:0 0 auto;border-radius:50%;border:2.5px solid rgba(255,255,255,.35)}
 .swatches button.sel{border-color:#fff;box-shadow:0 0 0 2px #ffb02e;transform:scale(1.14)}
 .stepper{display:flex;align-items:center;gap:12px}.stepper button{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);font-size:17px}
 .stepper b{font-size:19px;min-width:30px;text-align:center;color:#ffd166}
-.menu-actions{display:flex;gap:14px;justify-content:center;margin:clamp(12px,2.2vh,22px) 0 8px}
+.menu-actions{display:flex;gap:14px;justify-content:center;align-items:center}
 #startBtn{font-size:clamp(19px,2.6vw,26px);font-weight:900;letter-spacing:3px;padding:14px clamp(34px,6vw,64px);border-radius:99px;background:linear-gradient(92deg,#f97316,#ffb02e 55%,#ffd166);color:#241300;box-shadow:0 12px 36px rgba(249,115,22,.45);transition:transform .12s}
 #startBtn:hover{transform:scale(1.04)}
 .ghost{font-size:16px;font-weight:700;padding:14px 30px;border-radius:99px;border:1.5px solid rgba(255,255,255,.45);background:rgba(10,16,44,.5)}
-.menu-foot{text-align:center;font-size:12px;opacity:.65;letter-spacing:.5px;padding-bottom:2px}
+.menu-foot{flex:0 0 auto;text-align:center;font-size:12px;opacity:.65;letter-spacing:.5px;padding:0 14px max(6px,env(safe-area-inset-bottom));background:rgba(5,8,26,.92)}
 /* overlay sheets */
 .overlay{position:absolute;inset:0;z-index:40;background:rgba(3,5,18,.72);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
 .sheet{background:linear-gradient(160deg,#131c4e,#0a0f30);border:1.5px solid rgba(125,211,252,.4);border-radius:20px;padding:26px 30px;max-width:920px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 24px 70px rgba(0,0,0,.6)}
@@ -109,18 +115,55 @@ body.touch #staminaWrap{left:198px}
 #errBox{position:absolute;inset:auto 16px 16px 16px;z-index:70;background:#7f1d1d;border-radius:12px;padding:14px 18px;font-size:13.5px;line-height:1.6}
 @media (max-aspect-ratio:1/1){
   .mode-row{grid-template-columns:1fr}.menu-panel{grid-template-columns:1fr}.how-grid{grid-template-columns:1fr}
-  .menu-top{flex-direction:column}.menu-stats{text-align:left}
+  .menu-top{flex-direction:column;gap:8px}.menu-stats{text-align:left}
+  .brand-en{font-size:34px}.brand-zh{letter-spacing:9px}
+  #startBtn{flex:1 1 auto;padding-left:18px;padding-right:18px}.ghost{padding-left:18px;padding-right:18px}
   #btnCluster{transform:scale(.86);transform-origin:bottom right}
   #stickBase{width:112px;height:112px}
   #hintBar{display:none}
   #staminaWrap{bottom:auto;top:calc(max(12px,env(safe-area-inset-top)) + 104px);left:max(16px,env(safe-area-inset-left))!important}
 }
 @media (max-height:500px){
-  .brand-en{font-size:34px}.brand-zh{font-size:15px;letter-spacing:9px}.brand-sub{display:none}
-  .mode-card{padding:10px 14px}.mc-title{font-size:21px}.mc-desc{font-size:12px;line-height:1.45}
-  .panel-col{padding:8px 12px}.opt-row{padding:3px 0;font-size:12.5px}
-  #startBtn{padding:10px 40px;font-size:19px}.ghost{padding:10px 22px}
-  .menu-foot{display:none}.menu-stats{display:none}
+  .menu-scroll{padding-top:max(8px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .brand-en{font-size:27px}.brand-zh{font-size:14px;letter-spacing:7px;margin-top:0}.brand-sub{display:none}
+  .menu-stats{display:block;font-size:11px;line-height:1.45;padding:5px 10px;text-align:left}
+  .menu-stats .ms{display:inline}.menu-stats .ms+.ms:before{content:" · "}
+  .menu-stats b{font-size:12px}
+  .mode-row{gap:9px;margin:8px 0 9px}
+  .mode-card{padding:8px 12px;border-radius:13px}.mc-tag{font-size:9.5px;letter-spacing:2px}
+  .mc-title{font-size:19px;margin:1px 0 3px}.mc-desc{font-size:11.5px;line-height:1.4}
+  .mc-key{margin-top:4px;font-size:10.5px}
+  .menu-panel{gap:9px}
+  .panel-col{padding:7px 11px;border-radius:12px}.panel-h{margin-bottom:4px;font-size:11px}
+  .opt-row{padding:2.5px 0;font-size:12px;gap:6px}.opt-row>span:first-child{min-width:48px}
+  .seg{padding:2px}.seg button{padding:4px 8px;font-size:11.5px}
+  .swatches{gap:4px}.swatches button{width:18px;height:18px;border-width:2px}
+  .stepper{gap:9px}.stepper button{width:26px;height:26px;font-size:15px}.stepper b{font-size:16px;min-width:24px}
+  .menu-actions{padding-top:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  #startBtn{padding:9px 42px;font-size:18px;letter-spacing:2px}.ghost{padding:9px 20px;font-size:14px}
+  .menu-foot{display:none}
+  /* 比賽 HUD：矮螢幕縮放，避免遮擋/溢出 */
+  #scorebug{top:max(6px,env(safe-area-inset-top));transform:translateX(-50%) scale(.82);transform-origin:top center}
+  #shotClock{top:calc(max(6px,env(safe-area-inset-top)) + 44px);font-size:16px;padding:1px 10px}
+  #pauseBtn{top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:38px;height:38px}
+  #feedback{top:17%}#banner{top:34%}
+  #btnCluster{transform:scale(.8);transform-origin:bottom right;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
+  #stickBase{width:108px;height:108px;left:max(14px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 26px)}
+  #stickNub{width:48px;height:48px}
+  body.touch #staminaWrap{left:142px;bottom:max(10px,env(safe-area-inset-bottom))}
+  #staminaBar{width:104px}
+  #hintBar{display:none}
+  #meterTrack{height:96px}
+  .sheet{padding:16px 20px;max-height:94vh}.sheet h2{font-size:21px;margin-bottom:10px}
+}
+@media (max-height:400px){
+  .brand-en{font-size:23px}.brand-zh{font-size:12.5px;letter-spacing:5px}
+  .menu-stats{font-size:10.5px;padding:4px 8px}
+  .mode-row{margin:6px 0 7px}.mode-card{padding:6px 11px}
+  .mc-title{font-size:17px}.mc-desc{font-size:11px;line-height:1.35}.mc-key{display:none}
+  .panel-col{padding:6px 10px}.opt-row{padding:2px 0}
+  #startBtn{padding:8px 38px;font-size:17px}.ghost{padding:8px 18px}
 }
 </style>
 </head>
@@ -134,8 +177,9 @@ body.touch #staminaWrap{left:198px}
 
   <!-- 主選單 -->
   <div id="menu" class="hidden">
+    <div class="menu-scroll" id="menuScroll">
     <div class="menu-top">
-      <div class="brand"><div class="brand-en">NEON HOOPS</div><div class="brand-zh">霓 虹 灌 籃</div><div class="brand-sub">原創 3D 籃球 · 投籃條 / 招式 / 灌籃系統 · v1.0</div></div>
+      <div class="brand"><div class="brand-en">NEON HOOPS</div><div class="brand-zh">霓 虹 灌 籃</div><div class="brand-sub">原創 3D 籃球 · 投籃條 / 招式 / 灌籃系統 · v1.1</div></div>
       <div class="menu-stats" id="menuStats"></div>
     </div>
     <div class="mode-row" id="modeRow">
@@ -165,6 +209,7 @@ body.touch #staminaWrap{left:198px}
         <div class="opt-row"><span>鏡頭</span><div class="seg" id="camSeg"><button data-v="0" class="sel">2K 廣播</button><button data-v="1">跟隨</button><button data-v="2">高空</button></div></div>
       </div>
     </div>
+    </div><!-- /menu-scroll -->
     <div class="menu-actions">
       <button id="startBtn">▶ 開始比賽</button>
       <button id="howBtn" class="ghost">操作說明</button>
@@ -4914,7 +4959,7 @@ three/build/three.module.js:
 */
 </script>
 <script>'use strict';
-/* 霓虹灌籃 NEON HOOPS v1.0 — 原創 3D 籃球遊戲（玩法參考 2K 系統設計，素材全原創） */
+/* 霓虹灌籃 NEON HOOPS v1.1 — 原創 3D 籃球遊戲（玩法參考 2K 系統設計，素材全原創） */
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t), easeOut=t=>1-Math.pow(1-t,3), easeIn=t=>t*t*t;
@@ -6369,7 +6414,7 @@ function togglePause(){
 const JERSEY_COLORS=[0x2563eb,0xdc2626,0x111827,0xf59e0b,0x059669,0x7c3aed,0xec4899,0xf8fafc];
 function refreshMenuStats(){
  const fg=STATS.shots?Math.round(STATS.makes/STATS.shots*100):0;
- $('menuStats').innerHTML='生涯命中 <b>'+STATS.makes+'/'+STATS.shots+'</b>（'+fg+'%）<br>綠區 <b>'+STATS.greens+'</b> · 灌籃 <b>'+STATS.dunks+'</b> · 三分 <b>'+STATS.threes+'</b><br>單挑 <b>'+STATS.wins+'勝'+STATS.losses+'敗</b> · 三分大賽最佳 <b>'+STATS.best3+'</b>';
+ $('menuStats').innerHTML='<span class="ms">生涯命中 <b>'+STATS.makes+'/'+STATS.shots+'</b>（'+fg+'%）</span><span class="ms">綠區 <b>'+STATS.greens+'</b> · 灌籃 <b>'+STATS.dunks+'</b> · 三分 <b>'+STATS.threes+'</b></span><span class="ms">單挑 <b>'+STATS.wins+'勝'+STATS.losses+'敗</b> · 三分大賽最佳 <b>'+STATS.best3+'</b></span>';
 }
 function segBind(id,attr,fn){
  const el=$(id);
