@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>霓虹灌籃 NEON HOOPS v1.2</title>
+<title>霓虹灌籃 NEON HOOPS v1.3</title>
 <style>*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#070b1a;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:#fff}
 #app{position:fixed;inset:0}
@@ -179,7 +179,7 @@ body.touch #staminaWrap{left:198px}
   <div id="menu" class="hidden">
     <div class="menu-scroll" id="menuScroll">
     <div class="menu-top">
-      <div class="brand"><div class="brand-en">NEON HOOPS</div><div class="brand-zh">霓 虹 灌 籃</div><div class="brand-sub">原創 3D 籃球 · 投籃條 / 招式 / 灌籃系統 · v1.2</div></div>
+      <div class="brand"><div class="brand-en">NEON HOOPS</div><div class="brand-zh">霓 虹 灌 籃</div><div class="brand-sub">原創 3D 籃球 · 投籃條 / 招式 / 灌籃系統 · v1.3</div></div>
       <div class="menu-stats" id="menuStats"></div>
     </div>
     <div class="mode-row" id="modeRow">
@@ -5481,14 +5481,21 @@ function judgeRelease(meterVal,center,width){
  return{grade:dev<0?'VERY EARLY':'VERY LATE',zh:dev<0?'太早了':'太晚了',dev,quality:.12};
 }
 function shotMakeChance(type,dist,contest,judge,isUser){
- // 非綠區依判定品質與情境算命中率（綠區必進由 quality=1 保證）
- if(judge.quality>=1)return 1;
- let base=judge.quality;
- base*=1-clamp((dist-3)*.035,0,.3);
- base*=1-clamp(contest,0,1)*.45;
- if(type==='dunk'||type==='power')base=Math.max(base,.55);
- if(type==='layup'||type==='euro'||type==='reverse')base=Math.max(base,.42);
- return clamp(base,.03,.94);
+ const c=clamp(contest,0,1);
+ // 使用者綠區必進；AI 綠區（EXCELLENT）不再保證命中，空檔上限約 86~90%（依難度）
+ if(judge.quality>=1&&isUser)return 1;
+ let base;
+ if(judge.quality>=1){
+  base=(.80+.14*DIFF[SET.diff].aiShot)-clamp((dist-4)*.02,0,.12);
+ }else{
+  base=judge.quality;
+  base*=1-clamp((dist-3)*.035,0,.3);
+ }
+ base*=1-c*(isUser?.5:.68);                          // 干擾對 AI 影響更強：貼身跳起封阻大幅降命中
+ // 上籃/灌籃保底隨干擾下降，被貼身干擾時不再硬進
+ if(type==='dunk'||type==='power')base=Math.max(base,lerp(.55,.16,c));
+ if(type==='layup'||type==='euro'||type==='reverse')base=Math.max(base,lerp(.42,.10,c));
+ return clamp(base,.03,isUser?.94:.90);
 }
 
 
@@ -5518,12 +5525,23 @@ function contestLevel(shooter){
  const d=other(shooter);if(!d||d===shooter)return 0;
  if(gameMode==='practice'&&!practiceDefender)return 0;
  if(gameMode==='three')return 0;
- const dist=Math.hypot(d.pos.x-shooter.pos.x,d.pos.z-shooter.pos.z);
- let c=clamp(1.55-dist/2.6,0,1);
- if(d.handsUp>.4)c=clamp(c+.28,0,1);
- if(d.jumpY>.25)c=clamp(c+.3,0,1);
- if(d.stumble>0)c*=.15;
- return c*(shooter.isUser?DIFF[SET.diff].contestScale:1);
+ const dx=d.pos.x-shooter.pos.x,dz=d.pos.z-shooter.pos.z;
+ const dist=Math.hypot(dx,dz);
+ if(dist>3.2)return 0;
+ const prox=clamp((2.8-dist)/1.8,0,1);              // 貼身程度（舉手/起跳加成隨距離衰減）
+ let c=clamp((2.6-dist)/2.6,0,1)*.75;               // 基礎距離干擾
+ // 防守者在投籃者與籃框之間（正面封阻路線）加成，背後追防效果打折
+ const toRim=V3(RIM.x-shooter.pos.x,0,RIM.z-shooter.pos.z).normalize();
+ const toDef=dist>.01?V3(dx/dist,0,dz/dist):toRim;
+ const front=toDef.dot(toRim);
+ if(front>.3)c+=.13*front;else if(front<-.3)c*=.55;
+ // 防守者面向投籃者（封阻視線/出手點）加成
+ if(dist>.01&&d.forward().dot(V3(-dx/dist,0,-dz/dist))>.5)c+=.05;
+ c+=.22*clamp(d.handsUp,0,1)*prox;                  // 舉手干擾
+ c+=.38*clamp(d.jumpY/.55,0,1)*prox;                // 跳起來封阻路線：沒蓋到也強力干擾
+ if(d.stumble>0)c*=.12;                             // 被晃倒幾乎無干擾
+ c=clamp(c,0,1);
+ return clamp(c*(shooter.isUser?DIFF[SET.diff].contestScale:1),0,1);
 }
 function showFeedback(main,sub,color){
  $('fbMain').textContent=main;$('fbMain').style.color=color||'#fff';
@@ -5593,7 +5611,7 @@ function startShot(p,forcedType){
  p.anim={width,kind:(type==='dunk')?'dunk':(['layup','euro','reverse','power'].includes(type)?'layup':'shoot'),
   type,t:0,dur:dur+ .34,meterDur:dur,released:false,contest,dist,
   startPos:p.pos.clone(),startFace:p.face,variant:type==='dunk'?dunkVariant(p):null,
-  aiReleaseAt:p.isUser?null:clamp(cfg.greenC+rand(-1,1)*(1-DIFF[SET.diff].aiShot)*.16,.3,1.02)};
+  aiReleaseAt:p.isUser?null:clamp(cfg.greenC+rand(-1,1)*(1-DIFF[SET.diff].aiShot)*.23,.3,1.02)};
  p.faceTarget=Math.atan2(RIM.x-p.pos.x,RIM.z-p.pos.z);
  if(type==='hook')p.faceTarget+=2.5;
  p.stamina=clamp(p.stamina-(type==='dunk'?9:type==='power'?6:2.5),0,100);
@@ -5611,6 +5629,9 @@ function releaseShot(p,meterVal){
  const cfg=SHOT_TYPES[a.type];
  const judge=judgeRelease(meterVal,cfg.greenC,a.width||greenWidth(a.type,a.dist,a.contest,p.stamina,p.isUser?SET.form:0));
  a.judge=judge;
+ // 動態干擾：出手瞬間重算，防守者後跳/舉手也算數（綠區寬度維持出手時，對使用者公平）
+ a.contestStart=a.contest;
+ a.contest=Math.max(a.contest*.55,contestLevel(p));
  const pts=gameMode==='three'?(contest.ballIdx===4?2:1):(isThree(p.pos)?3:2);
  const chance=shotMakeChance(a.type,a.dist,a.contest,judge,p.isUser);
  const willMake=Math.random()<chance;
@@ -5646,7 +5667,7 @@ function releaseShot(p,meterVal){
    launchBall(fromD,V3(rand(-1.6,1.6),1.2,rand(1.5,3.2)),V3(-6,2,0));
    rimBendV+=2.4;AudioSys.rim();camShake=Math.max(camShake,.3);
   }
-  shotInfo={shooter:p,type:a.type,green:judge.quality>=1,points:2,scored:false,touchedRim:!willMake,touchedBoard:false,poster:a.poster,willMake};
+  shotInfo={shooter:p,type:a.type,green:judge.quality>=1,contest:a.contest,points:2,scored:false,touchedRim:!willMake,touchedBoard:false,poster:a.poster,willMake};
   if(willMake){/* 進球由穿越判定觸發；保險：直接標記 */}
   p.hasBall=false;
   finishRelease(p,judge,pts,willMake);
@@ -5662,11 +5683,16 @@ function releaseShot(p,meterVal){
  }else{
   launchBall(from,sol.vel,V3(a.type==='floater'?-13:-9.5,0,0));
  }
- shotInfo={shooter:p,type:a.type,green:judge.quality>=1,points:pts,scored:false,touchedRim:false,touchedBoard:false,willMake};
+ shotInfo={shooter:p,type:a.type,green:judge.quality>=1,contest:a.contest,points:pts,scored:false,touchedRim:false,touchedBoard:false,willMake};
  p.hasBall=false;
  finishRelease(p,judge,pts,willMake);
 }
 function finishRelease(p,judge,pts,willMake){
+ // 使用者強力干擾 AI 出手的即時回饋（不洗版：僅干擾>=.55 時）
+ if(!p.isUser&&p.anim&&p.anim.contest>=.55){
+  if(!willMake)showBanner('干擾成功！','#4ade80',1.15);
+  else if(p.anim.kind!=='dunk'&&Math.random()<.5)showBanner('頂著干擾命中','#fbbf24',1.05);
+ }
  if(p.isUser){
   sessionShots++;STATS.shots++;
   if(judge.quality>=1){STATS.greens++;vibrate(35);}
@@ -5960,7 +5986,7 @@ function updatePlayer(p,dt,moveVec,sprint,defending){
  else{pose=basePose();pose.hipY+=Math.sin(performance.now()*.0026+(p.isUser?0:2))*.01;
   pose.shRx+=Math.sin(performance.now()*.0026)*.05;pose.shLx-=Math.sin(performance.now()*.0026)*.05;}
  // 舉手干擾平滑
- const wantHands=(defending&&other(p)&&other(p).anim&&other(p).anim.kind==='shoot')?1:0;
+ const wantHands=(defending&&other(p)&&other(p).anim&&['shoot','layup','dunk'].includes(other(p).anim.kind))?1:0;
  p.handsUp=lerp(p.handsUp,wantHands,clamp(dt*7,0,1));
  p.defStance=lerp(p.defStance,defending?1:0,clamp(dt*6,0,1));
  applyPose(p,pose);
@@ -5982,7 +6008,7 @@ function collidePlayers(){
 }
 /* 撿球 / 籃板 */
 function tryPickup(){
- if(possessionLock>0)return;
+ if(possessionLock>0||checkBallT>0)return;
  if(ballState!=='loose'&&ballState!=='flight')return;
  if(ball.position.y>2.35)return;
  for(const p of[user,cpu]){
@@ -6026,7 +6052,7 @@ function aiThink(dt){
  const diff=DIFF[SET.diff];
  aiState.t-=dt;aiState.moveCd-=dt;
  const move={x:0,z:0};let sprint=false,defending=false;
- if(possessionLock>0)return{move,sprint,defending};
+ if(possessionLock>0||checkBallT>0)return{move,sprint,defending:checkBallT>0&&gameMode==='duel'&&!cpu.hasBall};
  cpu.aiInput={x:0,z:0};
  if(gameMode==='three'||(gameMode==='practice'&&!practiceDefender)){cpu.root.visible=false;cpu.blob.visible=false;return{move,sprint,defending};}
  cpu.root.visible=true;cpu.blob.visible=true;
@@ -6095,13 +6121,24 @@ function aiThink(dt){
 /* ---------- 模式流程 ---------- */
 function giveBall(p){user.hasBall=false;cpu.hasBall=false;p.hasBall=true;ballState='held';ballOwner=p;shotInfo=null;}
 function resetPositions(offense){
- user.pos.set(offense==='you'?0:1.6,0,-4.6);user.vel.set(0,0,0);user.face=Math.PI;user.faceTarget=Math.PI;user.anim=null;user.jumpY=0;user.stamina=100;
- cpu.pos.set(offense==='you'?0:-1.6,0,offense==='you'?-5.9:-4.6);cpu.vel.set(0,0,0);cpu.face=0;cpu.faceTarget=0;cpu.anim=null;cpu.jumpY=0;cpu.stamina=100;
- giveBall(offense==='you'?user:cpu);
+ // 洗球開球：不論誰進攻，雙方在弧頂面對面站好（進攻者 (0,-4.4) 面向防守者/籃框，
+ // 防守者 (0,-5.7) 在進攻者與籃框之間面向進攻者），不再並排背對背影響防守站位
+ const off=offense==='you'?user:cpu,def=offense==='you'?cpu:user;
+ off.pos.set(0,0,-4.4);off.vel.set(0,0,0);off.face=off.faceTarget=Math.PI;
+ def.pos.set(0,0,-5.7);def.vel.set(0,0,0);def.face=def.faceTarget=0;
+ for(const p of[user,cpu]){
+  p.anim=null;p.jumpY=0;p.jumpV=0;p.stumble=0;p.celebrate=0;p.stamina=100;p.speed=0;p.moving=false;
+  p.root.position.copy(p.pos);p.root.rotation.y=p.face; // 立即同步，不等轉身動畫
+ }
+ def.defStance=1;def.handsUp=.55;off.defStance=0;off.handsUp=0;
+ giveBall(off);
+ // 洗球鎖定：短暫雙方都不能動，站好再開打（僅單挑死球重置；活球抄截/籃板不重置）
+ checkBallT=gameMode==='duel'?.7:0;
+ if(gameMode==='duel')setHint('洗球開球…雙方站好',.85);
 }
 function startGame(mode){
  gameMode=mode;playing=true;paused=false;menuOpen=false;camSnap=true; // 開賽鏡頭直接定位，不從選單軌道慢慢飄
- scoreYou=0;scoreCpu=0;streak=0;sessionShots=0;sessionMakes=0;needClear=false;shotClockT=24;possessionLock=0;
+ scoreYou=0;scoreCpu=0;streak=0;sessionShots=0;sessionMakes=0;needClear=false;shotClockT=24;possessionLock=0;checkBallT=0;
  practiceDefender=!!SET.defender;
  $('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pause').classList.add('hidden');
  $('touch').classList.toggle('hidden',!isTouch);
@@ -6114,7 +6151,7 @@ function startGame(mode){
   possession=Math.random()<.5?'you':'cpu';
   resetPositions(possession);
   showBanner(possession==='you'?'你先進攻！':'AI 先進攻','#ffd166',1.5);
-  setHint('先到 '+SET.target+' 分（需贏 2 分）· 搶到籃板要清球出三分線',3.6);
+  setHint('洗球開球…站好再打 · 先到 '+SET.target+' 分（需贏 2 分）· 搶到籃板要清球',3.6);
   AudioSys.whistle();
  }else if(mode==='three'){
   contest={rack:0,ballIdx:0,score:0,time:60,active:true};
@@ -6229,7 +6266,8 @@ function animate(){
  if(!paused){
   if(playing){
    // 玩家輸入：螢幕方向→世界方向（依鏡頭，見 screenToWorldMove）
-   const mv=gameMode==='three'?{x:0,z:0}:screenToWorldMove(input.x,input.z);
+   if(checkBallT>0)checkBallT=Math.max(0,checkBallT-dt); // 洗球鎖定倒數
+   const mv=(gameMode==='three'||checkBallT>0)?{x:0,z:0}:screenToWorldMove(input.x,input.z);
    const defending=!user.hasBall&&gameMode!=='three';
    updatePlayer(user,dt,mv,input.sprint,defending);
    const ai=aiThink(dt);
@@ -6249,7 +6287,7 @@ function animate(){
    }
    // 單挑計時與球權
    if(gameMode==='duel'){
-    if(ballOwner)shotClockT-=dt;
+    if(ballOwner&&checkBallT<=0&&possessionLock<=0)shotClockT-=dt;
     if(shotClockT<=0){AudioSys.buzzer();showBanner('進攻時間到！','#fb7185',1.3);
      possession=possession==='you'?'cpu':'you';needClear=false;shotClockT=24;resetPositions(possession);updateScorebug();}
     if(possessionLock>0){possessionLock-=dt;
@@ -6257,7 +6295,7 @@ function animate(){
       if(SET.possSwap){possession=lastScorer.isUser?'cpu':'you';}
       else possession=lastScorer.isUser?'you':'cpu';
       needClear=false;shotClockT=24;resetPositions(possession);lastScorer=null;updateScorebug();
-      setHint(possession==='you'?'你的球權':'AI 球權，貼身防守！',1.6);
+      setHint('洗球開球… '+(possession==='you'?'你的球權':'AI 球權，貼身防守！'),1.6);
      }}
     updateScorebug();
    }
@@ -6391,7 +6429,7 @@ function bindInput(){
  $('pauseBtn').addEventListener('click',()=>{AudioSys.init();togglePause();});
 }
 function pressShoot(){
- if(!playing||paused||possessionLock>0)return;
+ if(!playing||paused||possessionLock>0||checkBallT>0)return;
  if(user.hasBall&&!user.anim){
   if(gameMode==='duel'&&needClear&&possession==='you'){setHint('先清球出三分線才能投！',1.6);AudioSys.whistle();return;}
   input.shootHeld=true;startShot(user);
@@ -6404,18 +6442,18 @@ function releaseShootInput(){
  }
 }
 function pressMove(){
- if(!playing||paused)return;
+ if(!playing||paused||checkBallT>0)return;
  if(user.hasBall){
   if(rimInput().z>.55&&user.speed>2)doStepback(user); // 背框後拉＋招式＝後撤步
   else doMove(user);
  }
 }
 function pressDef(){
- if(!playing||paused)return;
+ if(!playing||paused||checkBallT>0)return;
  if(!user.hasBall)doSteal(user);
 }
 function pressBlock(){
- if(!playing||paused)return;
+ if(!playing||paused||checkBallT>0)return;
  if(!user.hasBall)doBlock(user);
 }
 function togglePause(){
@@ -6550,7 +6588,7 @@ function runSelfTests(){
  user.pos.set(0,0,-4.5);checkClear();
  T('清球規則（框下未清/三分外已清）',stillNeed===true&&needClear===false);
  // 7 AI 完成一回合：AI 持球進攻應出手或得分/失誤，模擬 14 秒
- startGame('duel');possession='cpu';needClear=false;resetPositions('cpu');
+ startGame('duel');possession='cpu';needClear=false;resetPositions('cpu');checkBallT=0; // 自我測試跳過洗球鎖定
  let aiShot=false;const prevShotInfo=shotInfo;
  for(let i=0;i<14*30;i++){
   const ai=aiThink(1/30);updatePlayer(cpu,1/30,ai.move,ai.sprint,ai.defending);
@@ -6562,6 +6600,28 @@ function runSelfTests(){
  T('AI 能完成進攻回合（出手或球權轉換）',aiShot||ballOwner===user,'aiShot='+aiShot);
  // 8 三分大賽點位
  T('三分大賽5點位',RACKS.length===5&&RACKS.every(r=>isThree(V3(r.x,0,r.z))));
+ // 9 AI 綠區不再必進、干擾大幅降命中；使用者綠區仍必進
+ const aiOpen=shotMakeChance('jumper',5.5,0,j1,false);
+ const aiCont=shotMakeChance('jumper',5.5,.85,j1,false);
+ T('AI綠區空檔非必進(<=.90)',aiOpen<=.90&&aiOpen>.7,'open='+aiOpen.toFixed(2));
+ T('AI受強干擾命中大降',aiCont<aiOpen-.3,'contested='+aiCont.toFixed(2));
+ T('上籃保底受干擾下降',shotMakeChance('layup',1.5,.9,j3,false)<shotMakeChance('layup',1.5,0,j3,false));
+ // 10 跳起干擾 > 站地干擾 > 空檔（動態干擾基礎）
+ startGame('duel');cpu.pos.set(0,0,-6);cpu.stumble=0;
+ user.pos.set(0,0,-2.5);user.jumpY=0;user.handsUp=0;user.stumble=0;const cOpen=contestLevel(cpu);
+ user.pos.set(0,0,-7.1);user.face=user.faceTarget=0;const cGround=contestLevel(cpu);
+ user.jumpY=.55;user.handsUp=1;const cJump=contestLevel(cpu);
+ T('干擾:跳起>站地>空檔',cJump>cGround+.2&&cGround>cOpen+.3&&cOpen<.05,
+   'open='+cOpen.toFixed(2)+' ground='+cGround.toFixed(2)+' jump='+cJump.toFixed(2));
+ // 11 洗球面對面站位（雙方球權皆然）
+ for(const off of['you','cpu']){
+  resetPositions(off);
+  const offP=off==='you'?user:cpu,defP=off==='you'?cpu:user;
+  const toDef=V3(defP.pos.x-offP.pos.x,0,defP.pos.z-offP.pos.z).normalize();
+  const toOff=toDef.clone().multiplyScalar(-1);
+  T('洗球面對面('+off+'進攻)',offP.pos.z===-4.4&&defP.pos.z===-5.7&&offP.forward().dot(toDef)>.99&&defP.forward().dot(toOff)>.99&&checkBallT>0,
+    'off='+offP.pos.toArray().join(',')+' def='+defP.pos.toArray().join(','));
+ }
  const pass=results.filter(r=>r.pass).length;
  const summary='SELFTEST '+pass+'/'+results.length+' PASS';
  console.log(summary);results.forEach(r=>console.log((r.pass?'PASS':'FAIL')+' '+r.name+' '+r.extra));
@@ -6575,6 +6635,9 @@ function runSelfTests(){
 }
 window.__game={get user(){return user;},get cpu(){return cpu;},startGame,runSelfTests,
  get SET(){return SET;},get input(){return input;},screenToWorldMove,rimInput,pickShotType,
+ contestLevel,shotMakeChance,judgeRelease,resetPositions,startShot,releaseShot,giveBall,
+ get checkBallT(){return checkBallT;},get possessionLock(){return possessionLock;},
+ get DIFF(){return DIFF;},get SHOT_TYPES(){return SHOT_TYPES;},
  get camPos(){return camera.position.toArray();},get jumbotronVisible(){return jumbotronGroup?jumbotronGroup.visible:null;},
  get state(){return{mode:gameMode,playing,scoreYou,scoreCpu,ballState,ballPos:ball?ball.position.toArray():null,owner:ballOwner?(ballOwner.isUser?'you':'cpu'):null,shot:shotInfo?{type:shotInfo.type,scored:shotInfo.scored,willMake:shotInfo.willMake}:null};}};
 document.addEventListener('DOMContentLoaded',init);
