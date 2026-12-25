@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>霓虹灌籃 NEON HOOPS v1.1</title>
+<title>霓虹灌籃 NEON HOOPS v1.2</title>
 <style>*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#070b1a;font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:#fff}
 #app{position:fixed;inset:0}
@@ -179,7 +179,7 @@ body.touch #staminaWrap{left:198px}
   <div id="menu" class="hidden">
     <div class="menu-scroll" id="menuScroll">
     <div class="menu-top">
-      <div class="brand"><div class="brand-en">NEON HOOPS</div><div class="brand-zh">霓 虹 灌 籃</div><div class="brand-sub">原創 3D 籃球 · 投籃條 / 招式 / 灌籃系統 · v1.1</div></div>
+      <div class="brand"><div class="brand-en">NEON HOOPS</div><div class="brand-zh">霓 虹 灌 籃</div><div class="brand-sub">原創 3D 籃球 · 投籃條 / 招式 / 灌籃系統 · v1.2</div></div>
       <div class="menu-stats" id="menuStats"></div>
     </div>
     <div class="mode-row" id="modeRow">
@@ -222,7 +222,7 @@ body.touch #staminaWrap{left:198px}
     <div class="sheet">
       <h2>操作說明</h2>
       <div class="how-grid">
-        <div><h3>手機</h3><p>左搖桿：移動（推越遠越快）</p><p>投籃鍵：按住蓄力、放開出手，看球員旁投籃條綠區</p><p>招式鍵：依搖桿方向出招（左右換手／後拉背後／前推猶豫步／斜推胯下／連按兩下轉身）</p><p>加速鍵：衝刺（耗體力）；衝向籃框按投籃＝上籃／灌籃</p><p>防守鍵：貼身／抄截；封阻鍵：跳起蓋火鍋／搶籃板</p><p>要球鍵：練習場把球叫回來；持球時按＝罰球練習</p></div>
+        <div><h3>手機</h3><p>左搖桿：移動（推越遠越快；方向依畫面，推哪邊往畫面哪邊跑）</p><p>投籃鍵：按住蓄力、放開出手，看球員旁投籃條綠區</p><p>招式鍵：依相對籃框方向出招（橫移換手／背框後拉背後運球／朝框前推猶豫步／斜推胯下／連按兩下轉身）</p><p>加速鍵：衝刺（耗體力）；衝向籃框按投籃＝上籃／灌籃</p><p>防守鍵：貼身／抄截；封阻鍵：跳起蓋火鍋／搶籃板</p><p>要球鍵：練習場把球叫回來；持球時按＝罰球練習</p></div>
         <div><h3>電腦</h3><p>WASD / 方向鍵：移動</p><p>空白鍵：投籃（按住放開）</p><p>J：運球招式　K：防守／抄截</p><p>L：封阻／籃板　R：要球</p><p>Shift：加速　Esc：暫停</p><p>F：罰球練習（練習場）</p></div>
         <div><h3>技巧</h3><p>往後移動時投籃＝後仰；橫移投籃＝橫移跳投</p><p>招式後拉再投＝後撤步；跑動中中距離投＝拋投</p><p>背對籃框近距離投＝勾射</p><p>加速衝框＋搖桿方向決定灌籃種類：直衝雙手爆扣、側向戰斧、繞圈大風車、背向轉身灌籃</p><p>綠區出手必進；干擾越大、距離越遠，綠區越窄</p></div>
       </div>
@@ -5005,7 +5005,7 @@ function isThree(p){ // FIBA：弧線 6.75、底角直線 x=±6.6
 
 /* ---------- Three 場景 ---------- */
 let renderer,scene,camera,clock;
-let hoopGroup,netMesh,rimMesh,boardMesh,ledMats=[],crowdGroup,spotLights=[];
+let hoopGroup,netMesh,rimMesh,boardMesh,ledMats=[],crowdGroup,spotLights=[],jumbotronGroup;
 let camShake=0,slowmo=1,slowmoT=0;
 function makeCanvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;}
 function courtTexture(){
@@ -5156,11 +5156,13 @@ function buildJumbotron(){
   g.fillStyle='#fff';g.font='900 italic 118px sans-serif';g.fillText('NEON HOOPS',w/2,190);
   g.fillStyle='#ffb02e';g.font='900 84px sans-serif';g.fillText('霓 虹 灌 籃',w/2,320);
   g.fillStyle='#7dd3fc';g.font='700 44px sans-serif';g.fillText('GREEN RELEASE · 隔人爆扣',w/2,420);});
+ jumbotronGroup=new THREE.Group();
  const box=new THREE.Mesh(new THREE.BoxGeometry(6.4,3.2,6.4),
   new THREE.MeshBasicMaterial({map:tex}));
- box.position.set(0,11.4,0);scene.add(box);
+ box.position.set(0,11.4,0);jumbotronGroup.add(box);
  const cable=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,6,6),new THREE.MeshStandardMaterial({color:0x222a4a}));
- cable.position.set(0,16,0);scene.add(cable);
+ cable.position.set(0,16,0);jumbotronGroup.add(cable);
+ scene.add(jumbotronGroup);
 }
 
 
@@ -5499,7 +5501,16 @@ let streak=0,sessionShots=0,sessionMakes=0;
 const DIFF=[{name:'業餘',aiSpeed:.82,aiReact:.55,aiShot:.42,aiSteal:.25,contestScale:.7},
  {name:'職業',aiSpeed:.95,aiReact:.32,aiShot:.58,aiSteal:.5,contestScale:1},
  {name:'傳奇',aiSpeed:1.06,aiReact:.18,aiShot:.72,aiSteal:.78,contestScale:1.25}];
-const input={x:0,z:0,sprint:false,shootHeld:false,keys:{}};
+const input={x:0,z:0,sprint:false,shootHeld:false,keys:{}}; // x/z 為螢幕方向（x 右、z 下）
+/* 螢幕方向→世界方向（camera-relative）：搖桿/WASD 推哪邊，球員就往畫面哪邊跑。
+   跟隨/高空鏡頭看向籃框(-z)：螢幕右=+x、螢幕上=-z。
+   2K 廣播鏡頭在 +x 側看向 -x：螢幕右=-z（朝籃框端）、螢幕上=-x（遠側邊線，面向籃框者的左邊）。 */
+function screenToWorldMove(sx,sz){
+ if(SET.cam===0)return{x:sz,z:-sx}; // 廣播
+ return{x:sx,z:sz};                 // 跟隨 / 高空
+}
+/* 相對籃框的輸入（x=橫移、z=+背框/-朝框），出手類型與招式判定用轉換後方向 */
+function rimInput(){return screenToWorldMove(input.x,input.z);}
 let meterState=null; // {player,type,val,center,width,contest,dist,started}
 let feedbackT=0,bannerT=0,moveNameT=0,hintT=0;
 function other(p){return p===user?cpu:user;}
@@ -5548,7 +5559,7 @@ function pickShotType(p){
   const def=other(p);const defDist=def?Math.hypot(def.pos.x-p.pos.x,def.pos.z-p.pos.z):9;
   const sideSign=Math.sign(p.pos.x)||1;
   if(p.pos.z<RIM.z+.4&&Math.abs(p.pos.x)>.7)return'reverse';       // 籃下穿越→反手
-  if(defDist<1.5&&p.speed>3.4&&Math.abs(input.x)>.45&&p.isUser)return'euro';
+  if(defDist<1.5&&p.speed>3.4&&Math.abs(rimInput().x)>.45&&p.isUser)return'euro';
   if(defDist<1.35&&p.sprinting)return'power';
   return'layup';
  }
@@ -5563,7 +5574,7 @@ function pickShotType(p){
 function dunkVariant(p){
  const fwd=p.forward();const toRim=V3(RIM.x-p.pos.x,0,RIM.z-p.pos.z).normalize();
  const rel=Math.atan2(fwd.x,fwd.z)-Math.atan2(toRim.x,toRim.z);
- const inp=p.isUser?input:{x:0,z:0};
+ const inp=p.isUser?rimInput():{x:0,z:0};
  if((p.spinWindow||0)>0)return'spin';
  if(Math.abs(inp.x)>.72&&inp.z>-.2)return'windmill';
  if(Math.abs(inp.x)>.4)return'tomahawk';
@@ -5701,7 +5712,7 @@ function doMove(p){
   if(p.isUser)showMove('轉身過人');AudioSys.squeak();return;
  }
  if(!p.hasBall||p.anim||p.moveCd>0)return;
- const inp=p.isUser?input:p.aiInput||{x:0,z:0};
+ const inp=p.isUser?rimInput():p.aiInput||{x:0,z:0};
  let kind;
  if(now-lastMovePress<340&&p.isUser)kind='spin';
  else if(inp.z>.55)kind='behind';
@@ -6089,7 +6100,7 @@ function resetPositions(offense){
  giveBall(offense==='you'?user:cpu);
 }
 function startGame(mode){
- gameMode=mode;playing=true;paused=false;menuOpen=false;
+ gameMode=mode;playing=true;paused=false;menuOpen=false;camSnap=true; // 開賽鏡頭直接定位，不從選單軌道慢慢飄
  scoreYou=0;scoreCpu=0;streak=0;sessionShots=0;sessionMakes=0;needClear=false;shotClockT=24;possessionLock=0;
  practiceDefender=!!SET.defender;
  $('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('pause').classList.add('hidden');
@@ -6170,7 +6181,7 @@ function freeThrowPractice(){
  setTimeout(()=>{if(user.hasBall&&!user.anim){startShot(user,'freethrow');user.freeThrow=false;}},650);
 }
 /* ---------- 鏡頭 ---------- */
-let camPos=V3(11,6.5,3),camLook=V3(0,1.4,-7);
+let camPos=V3(11,6.5,3),camLook=V3(0,1.4,-7),camSnap=false;
 function updateCamera(dt,time){
  let targetPos,targetLook;
  if(menuOpen){
@@ -6180,10 +6191,9 @@ function updateCamera(dt,time){
  }else{
   const focus=ballOwner?ballOwner.pos:ball.position;
   const fx=clamp(focus.x*.55,-4.4,4.4),fz=clamp(focus.z,-12.5,-2.5);
-  if(SET.cam===1){ // 跟隨
-   const back=user.forward().multiplyScalar(-6.4);
-   targetPos=V3(user.pos.x+back.x,3.6,user.pos.z+back.z+1.6);
-   targetLook=V3((user.pos.x+RIM.x)/2,1.9,(user.pos.z+RIM.z)/2);
+  if(SET.cam===1){ // 跟隨：固定角度（球員後方、沿長軸看向籃框），只平滑跟位置不繞圈，距離較 v1.1 近約兩成
+   targetPos=V3(clamp(user.pos.x*.8,-5.4,5.4),3.25,clamp(user.pos.z+6.5,-7.4,6.6));
+   targetLook=V3(user.pos.x*.45,1.8,Math.max(user.pos.z-4.8,COURT.rimZ-.3));
   }else if(SET.cam===2){ // 高空
    targetPos=V3(fx*.6,17.5,fz+11.5);targetLook=V3(fx,0,fz-1.5);
   }else{ // 2K 廣播側面
@@ -6198,8 +6208,11 @@ function updateCamera(dt,time){
    targetLook=V3(0,2.9,COURT.rimZ);
   }
  }
+ // 高空鏡頭會被中央大螢幕擋住，比賽中高空視角時隱藏（選單與其他鏡頭保留）
+ if(jumbotronGroup)jumbotronGroup.visible=menuOpen||SET.cam!==2;
  const k=clamp(dt*(menuOpen?1.6:3.4),0,1);
- camPos.lerp(targetPos,k);camLook.lerp(targetLook,k);
+ if(camSnap&&!menuOpen){camPos.copy(targetPos);camLook.copy(targetLook);camSnap=false;}
+ else{camPos.lerp(targetPos,k);camLook.lerp(targetLook,k);}
  camera.position.copy(camPos);
  if(camShake>0){camera.position.x+=rand(-1,1)*camShake*.14;camera.position.y+=rand(-1,1)*camShake*.11;camShake=Math.max(0,camShake-dt*1.7);}
  camera.lookAt(camLook);
@@ -6215,8 +6228,8 @@ function animate(){
  if(slowmoT>0){slowmoT-=dt;dt*=slowmo;}
  if(!paused){
   if(playing){
-   // 玩家輸入向量（螢幕方向→世界方向：鏡頭在 +x 側，W=往籃框 -z）
-   const mv=gameMode==='three'?{x:0,z:0}:{x:input.x,z:input.z};
+   // 玩家輸入：螢幕方向→世界方向（依鏡頭，見 screenToWorldMove）
+   const mv=gameMode==='three'?{x:0,z:0}:screenToWorldMove(input.x,input.z);
    const defending=!user.hasBall&&gameMode!=='three';
    updatePlayer(user,dt,mv,input.sprint,defending);
    const ai=aiThink(dt);
@@ -6314,7 +6327,7 @@ const isTouch=('ontouchstart'in window)||navigator.maxTouchPoints>0;
 function refreshInputVec(){
  const k=input.keys;
  let x=0,z=0;
- // 鏡頭在 +x 側看向 -x：W=往籃框(-z) A=左(-x) D=右(+x) S=退回(+z)
+ // 螢幕方向：W=畫面上 A=畫面左 D=畫面右 S=畫面下（世界方向由 screenToWorldMove 依鏡頭轉換）
  if(k['KeyW']||k['ArrowUp'])z-=1;
  if(k['KeyS']||k['ArrowDown'])z+=1;
  if(k['KeyA']||k['ArrowLeft'])x-=1;
@@ -6349,7 +6362,7 @@ function bindInput(){
   const d=Math.hypot(dx,dy),max=46;
   if(d>max){dx*=max/d;dy*=max/d;}
   nub.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
-  // 螢幕上=往籃框(-z)，螢幕右=+x（配合廣播鏡頭）
+  // 螢幕方向原樣記錄（右=+x、下=+z），世界方向由 screenToWorldMove 依鏡頭轉換
   input.x=dx/max;input.z=dy/max;
   const m=Math.hypot(input.x,input.z);if(m<.14){input.x=0;input.z=0;}
  }
@@ -6393,7 +6406,7 @@ function releaseShootInput(){
 function pressMove(){
  if(!playing||paused)return;
  if(user.hasBall){
-  if(input.z>.55&&user.speed>2)doStepback(user); // 後拉＋招式＝後撤步
+  if(rimInput().z>.55&&user.speed>2)doStepback(user); // 背框後拉＋招式＝後撤步
   else doMove(user);
  }
 }
@@ -6561,6 +6574,8 @@ function runSelfTests(){
  quitToMenu();
 }
 window.__game={get user(){return user;},get cpu(){return cpu;},startGame,runSelfTests,
+ get SET(){return SET;},get input(){return input;},screenToWorldMove,rimInput,pickShotType,
+ get camPos(){return camera.position.toArray();},get jumbotronVisible(){return jumbotronGroup?jumbotronGroup.visible:null;},
  get state(){return{mode:gameMode,playing,scoreYou,scoreCpu,ballState,ballPos:ball?ball.position.toArray():null,owner:ballOwner?(ballOwner.isUser?'you':'cpu'):null,shot:shotInfo?{type:shotInfo.type,scored:shotInfo.scored,willMake:shotInfo.willMake}:null};}};
 document.addEventListener('DOMContentLoaded',init);
 </script>
